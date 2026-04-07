@@ -209,6 +209,18 @@ Fill in the template with a short explanation of:
 - what tests you added or improved
 - any tradeoffs you made
 
+## Tooling Guidance
+
+You are welcome to use a coding agent or AI assistant during this challenge. We are evaluating the quality of your engineering decisions, correctness, debugging, testing, and final implementation, not whether you avoided modern tools.
+
+If you do use a coding agent, include a short summary in `DECISIONS.md` covering:
+
+- whether you used one
+- which parts of the challenge it helped with
+- any suggestions you rejected, corrected, or rewrote
+
+Do not paste the full conversation transcript into the repository or PR. A concise summary of how you used the tool is more useful than raw chat logs.
+
 ## Local Development
 
 The visible sample data lives in `data/visible/`.
