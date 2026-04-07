@@ -34,6 +34,134 @@ Behavior contract:
 - `GET /campaigns/{campaign_id}/anomalies` should call the benchmark service, compare daily rollups against benchmark thresholds, and return meaningful alerts.
 - Downstream benchmark failures should be surfaced as a backend error response, not silently ignored.
 
+#### API Response Contract
+
+Use these endpoint contracts as the expected public behavior for the visible sample data. The grader also runs hidden datasets, so the exact values below are examples, not the only cases your code must handle.
+
+##### `GET /health`
+
+Expected shape:
+
+```json
+{
+  "status": "ok",
+  "database": "ok",
+  "benchmark_service": "ok"
+}
+```
+
+Rules:
+
+- `status` should reflect overall service health.
+- `database` should indicate whether the analytics data source is reachable.
+- `benchmark_service` should indicate whether the benchmark dependency is reachable.
+
+##### `GET /campaigns/{campaign_id}/performance`
+
+Expected shape:
+
+```json
+{
+  "campaign_id": "cmp-001",
+  "campaign_name": "Spring Launch",
+  "totals": {
+    "total_impressions": 5000,
+    "total_clicks": 212,
+    "total_conversions": 21,
+    "total_spend": 425.5,
+    "total_revenue": 1230.0,
+    "ctr": 0.0424,
+    "cvr": 0.0991,
+    "roas": 2.8907
+  }
+}
+```
+
+Rules:
+
+- Return a single aggregated record for the requested campaign.
+- `ctr` is clicks divided by impressions.
+- `cvr` is conversions divided by clicks.
+- `roas` is revenue divided by spend.
+- Numeric fields should be stable and consistently rounded.
+- Return `404` if the campaign does not exist.
+
+##### `GET /creators/top?campaign_id=...&limit=...`
+
+Expected shape:
+
+```json
+{
+  "campaign_id": "cmp-001",
+  "limit": 2,
+  "creators": [
+    {
+      "campaign_id": "cmp-001",
+      "creator_id": "crt-001",
+      "creator_name": "Avery",
+      "total_impressions": 2500,
+      "total_clicks": 110,
+      "total_conversions": 12,
+      "total_spend": 210.0,
+      "ctr": 0.044
+    },
+    {
+      "campaign_id": "cmp-001",
+      "creator_id": "crt-002",
+      "creator_name": "Blair",
+      "total_impressions": 2500,
+      "total_clicks": 102,
+      "total_conversions": 9,
+      "total_spend": 215.5,
+      "ctr": 0.0408
+    }
+  ]
+}
+```
+
+Rules:
+
+- Respect the requested `limit`.
+- Order creators by `total_conversions DESC`, then `total_clicks DESC`, then `creator_id ASC`.
+- The hidden dataset includes ties, so deterministic tie-breaking matters.
+
+##### `GET /campaigns/{campaign_id}/anomalies`
+
+Expected shape:
+
+```json
+{
+  "campaign_id": "cmp-002",
+  "thresholds": {
+    "min_ctr": 0.03,
+    "min_roas": 2.5
+  },
+  "alerts": [
+    {
+      "metric_date": "2025-01-03",
+      "issues": [
+        "ctr_below_threshold",
+        "roas_below_threshold"
+      ],
+      "ctr": 0.025,
+      "roas": 1.6667
+    }
+  ]
+}
+```
+
+Rules:
+
+- Fetch benchmark thresholds before evaluating anomalies.
+- `alerts` should only include days that actually violate one or more rules.
+- Supported issue types include:
+  - `ctr_below_threshold`
+  - `roas_below_threshold`
+  - `spend_without_conversions`
+- A single day may include multiple issue types.
+- Include the threshold values used to evaluate the response.
+- If the benchmark service is unavailable or returns an invalid downstream response, surface that as `502`.
+
 ### 2. SQL Analytics
 
 **Files:** `sql/campaign_performance.sql`, `sql/top_creators.sql`, `sql/daily_anomalies.sql`
