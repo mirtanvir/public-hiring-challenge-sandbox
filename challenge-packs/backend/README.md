@@ -186,8 +186,9 @@ The provided tests are incomplete. You should make them pass and improve the sui
 
 At minimum, your final tests should cover:
 
-- one happy-path analytics response
-- one ranking/limit case
+- one happy-path analytics response with the full expected totals
+- one ranking/limit case, including deterministic tie-breaking
+- at least one anomaly payload case that includes `thresholds` and the expected `issues` values
 - at least one non-happy-path behavior such as downstream failure handling or an edge-case dataset condition
 
 ### 4. Packaging
